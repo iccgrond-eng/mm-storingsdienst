@@ -1,0 +1,10 @@
+{
+  "appId": "nl.mmglasvezeltechniek.storingsdienst",
+  "appName": "M&M Storing",
+  "webDir": "www",
+  "backgroundColor": "#0a1c2b",
+  "android": { "backgroundColor": "#0a1c2b" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}

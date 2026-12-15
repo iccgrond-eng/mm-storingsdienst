@@ -21,7 +21,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);background-image:var(--wm);background-repeat:no-repeat;background-position:right -60px bottom 40px;background-size:min(78vw,460px) auto;background-attachment:fixed;color:var(--ink);font:16px/1.5 Overpass,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;min-height:100dvh}
 button,input,textarea,select{font:inherit;color:inherit}
-header{background:var(--head);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--acc)}
+header{background:var(--head);color:#fff;padding:calc(max(env(safe-area-inset-top),var(--safe-area-inset-top,0px)) + 12px) 18px 12px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--acc)}
 header .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
 .mark{display:flex;align-items:center;gap:10px;flex:1}
 .mark svg{flex:none}
@@ -63,6 +63,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sea);border:1.5px dashed var(--line)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(10,28,43,.85);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.ph.two{display:grid;grid-template-rows:1fr 1fr;gap:6px;border:0;background:none}
+.ph.two .add{border:1.5px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px}
 .ph.add{display:grid;place-items:center;cursor:pointer;color:var(--ink);background:var(--field);font-weight:700;text-align:center;font-size:14px;padding:6px}
 .ph.add svg{display:block;margin:0 auto 4px}
 .hero{position:relative;border-radius:22px;overflow:hidden;background:var(--head);color:#fff;margin:0 0 16px;min-height:42vh;display:flex;flex-direction:column;justify-content:flex-start;gap:18px;padding:22px}
@@ -109,7 +111,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .shift label{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:600}
 .shift input{min-height:44px;padding:8px 8px;font-size:16px}
 .shift .u{font-weight:800;text-align:right;padding-bottom:10px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + max(env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px)));z-index:5}
 nav.tabs .in{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:640px;width:100%}
 nav.tabs button{min-height:56px;border:0;background:none;border-radius:14px;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mute);cursor:pointer}
 nav.tabs button[aria-current=page]{color:var(--acc2);background:light-dark(#e3f5fd,#0f3347)}
@@ -172,6 +174,8 @@ const fmtH=h=>h==null?'–':String(Math.round(h*100)/100).replace('.',',');
 const durMin=(a,b)=>{let m=toMin(b)-toMin(a);if(m<0)m+=1440;return m};
 function dayHours(day){if(!day)return null;if(day.uren!=null&&day.uren!=='')return +day.uren;if(day.begin&&day.einde)return Math.round(durMin(day.begin,day.einde)/60*100)/100;return null}
 
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const nat=(pl,m,o)=>window.Capacitor.nativePromise(pl,m,o);
 /* ---------- logo ---------- */
 const LOGO_D={m:document.getElementById('pm').getAttribute('d'),t:document.getElementById('pt').getAttribute('d')};
 const logoSvg=(mc,tc,full)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${full?'10 12 361 80':'10 12 78 80'}"><path fill-rule="evenodd" fill="${mc}" d="${LOGO_D.m}"/>${full?`<path fill-rule="evenodd" fill="${tc}" d="${LOGO_D.t}"/>`:''}</svg>`;
@@ -220,8 +224,10 @@ $('#fileIn').addEventListener('change',async e=>{const files=[...e.target.files]
  for(const f of files){if(t.list.length>=3){toast('Maximaal 3 foto\'s per storing');break}
   try{const s=await shrink(await readFile(f),1280,.8);t.list.push(s.data)}catch(err){toast('Deze foto kon niet worden gelezen')}}
  await t.done()});
+function pickPhoto(mode){const f=$('#fileIn');if(mode==='cam'){f.setAttribute('capture','environment');f.removeAttribute('multiple')}else{f.removeAttribute('capture');f.setAttribute('multiple','')}f.click()}
 function photoGrid(list,prefix){let h='<div class="photos">';list.forEach((p,i)=>{h+=`<div class="ph"><img src="${p}" alt="Foto ${i+1}"><button class="x" data-${prefix}rm="${i}" aria-label="Foto ${i+1} verwijderen">×</button></div>`});
- if(list.length<3)h+=`<button class="ph add" data-${prefix}add><span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto toevoegen</span></button>`;
+ if(list.length<3&&NATIVE)h+=`<div class="ph two"><button class="ph add" data-${prefix}add="cam"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</button><button class="ph add" data-${prefix}add="gal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>Galerij</button></div>`;
+ else if(list.length<3)h+=`<button class="ph add" data-${prefix}add><span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto toevoegen</span></button>`;
  for(let i=list.length+1;i<3;i++)h+='<div class="ph" aria-hidden="true"></div>';return h+'</div>'}
 
 /* ---------- Vandaag ---------- */
@@ -303,7 +309,7 @@ function viewAfmelden(s){
  const save=()=>dbPut('storingen',s);
  let deb;$('#oms').addEventListener('input',e=>{s.omschrijving=e.target.value;clearTimeout(deb);deb=setTimeout(save,400)});
  app.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{s.opgelost=b.dataset.op;app.querySelectorAll('[data-op]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#opErr').classList.remove('on');save()});
- const bindPh=()=>{const box=$('#phs');box.innerHTML=photoGrid(s.fotos,'p');box.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>{s.fotos.splice(+b.dataset.prm,1);save();bindPh()});const ad=box.querySelector('[data-padd]');if(ad)ad.onclick=()=>{photoTarget={list:s.fotos,done:async()=>{await save();bindPh()}};$('#fileIn').click()}};bindPh();
+ const bindPh=()=>{const box=$('#phs');box.innerHTML=photoGrid(s.fotos,'p');box.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>{s.fotos.splice(+b.dataset.prm,1);save();bindPh()});box.querySelectorAll('[data-padd]').forEach(ad=>ad.onclick=()=>{photoTarget={list:s.fotos,done:async()=>{await save();bindPh()}};pickPhoto(ad.dataset.padd)})};bindPh();
  $('#eind').addEventListener('input',()=>{eindTouched=true});
  clearInterval(eindTimer);eindTimer=setInterval(()=>{const el=$('#eind');if(!el){clearInterval(eindTimer);return}if(!eindTouched&&document.activeElement!==el)el.value=nowHM()},20000);
  $('#wijzig').onclick=()=>openSheet(`<h2>Storing wijzigen</h2><label for="wa">Adres</label><input type="text" id="wa" value="${esc(s.adres)}"><label for="wb">Begintijd</label><input type="time" id="wb" value="${esc(s.begin)}">${extraFields(s)}<div class="stack" style="margin-top:18px"><button class="btn" id="wOk">Opslaan</button><button class="btn sec" id="wNo">Annuleren</button></div>`,b=>{
@@ -343,7 +349,7 @@ function editStoring(src,isNew){
   <div class="stack" style="margin-top:18px"><button class="btn" id="eOk">Opslaan</button>${isNew?'':'<button class="btn sec" id="eDel" style="color:var(--bad)">Verwijderen</button>'}<button class="btn sec" id="eNo">Annuleren</button></div>`,b=>{
   const keep=()=>{s.adres=b.querySelector('#ea').value;s.begin=b.querySelector('#eb').value;s.eind=b.querySelector('#ee').value;s.omschrijving=b.querySelector('#eo').value;Object.assign(s,readExtra(b))};
   b.querySelectorAll('[data-eop]').forEach(x=>x.onclick=()=>{s.opgelost=x.dataset.eop;b.querySelectorAll('[data-eop]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
-  const ph=()=>{const box=b.querySelector('#eph');box.innerHTML=photoGrid(s.fotos,'e');box.querySelectorAll('[data-erm]').forEach(x=>x.onclick=()=>{s.fotos.splice(+x.dataset.erm,1);ph()});const ad=box.querySelector('[data-eadd]');if(ad)ad.onclick=()=>{photoTarget={list:s.fotos,done:async()=>ph()};$('#fileIn').click()}};ph();
+  const ph=()=>{const box=b.querySelector('#eph');box.innerHTML=photoGrid(s.fotos,'e');box.querySelectorAll('[data-erm]').forEach(x=>x.onclick=()=>{s.fotos.splice(+x.dataset.erm,1);ph()});box.querySelectorAll('[data-eadd]').forEach(ad=>ad.onclick=()=>{photoTarget={list:s.fotos,done:async()=>ph()};pickPhoto(ad.dataset.eadd)})};ph();
   b.querySelector('#eOk').onclick=async()=>{keep();s.adres=s.adres.trim();if(!s.adres){b.querySelector('#eaErr').classList.add('on');return}s.omschrijving=s.omschrijving.trim();await dbPut('storingen',s);closeSheet();toast('Storing opgeslagen');render()};
   const del=b.querySelector('#eDel');if(del)del.onclick=()=>confirmSheet('Storing verwijderen?',s.adres+' wordt uit je productiestaat gehaald.','Verwijderen',async()=>{await dbDel('storingen',s.id);toast('Storing verwijderd');render()});
   b.querySelector('#eNo').onclick=closeSheet});
@@ -386,10 +392,11 @@ function dayCard(d,i){
 }
 
 /* ---------- libraries ---------- */
-const LIBS={xlsx:['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'],pdf:['https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js'],docx:['https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js']};
+const CDN='https://cdn.jsdelivr.net/npm/';
+const LIBS={xlsx:[['libs/exceljs.min.js','exceljs@4.4.0/dist/exceljs.min.js']],pdf:[['libs/jspdf.umd.min.js','jspdf@2.5.2/dist/jspdf.umd.min.js'],['libs/jspdf.plugin.autotable.min.js','jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js']],docx:[['libs/docx.umd.js','docx@8.5.0/build/index.umd.js']]};
 const loaded={};
 function loadScript(src){if(loaded[src])return loaded[src];return loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loaded[src];rej(new Error('Kon '+src+' niet laden'))};document.head.appendChild(s)})}
-async function loadLibs(fmt){for(const s of LIBS[fmt])await loadScript(s)}
+async function loadLibs(fmt){for(const [loc,cdn] of LIBS[fmt]){try{await loadScript(loc)}catch(e){await loadScript(CDN+cdn)}}}
 let preloaded=false;function preloadLibs(){if(preloaded)return;preloaded=true;['xlsx','pdf','docx'].forEach(f=>loadLibs(f).catch(()=>{preloaded=false}))}
 
 /* ---------- export builders ---------- */
@@ -543,6 +550,7 @@ function fileSheet(F){
   b.querySelector('#fSave').onclick=async()=>{const r=await saveBlob(F);msg(r)};
   b.querySelector('#fMail').onclick=async()=>{
    if(settings.email){try{await navigator.clipboard.writeText(settings.email)}catch(e){}}
+   if(NATIVE){try{await nativeShare(F,subj,body);msg('Kies Gmail of Outlook en zet '+(settings.email||'het adres van M&M')+' bij "Aan" (het adres staat op je klembord).')}catch(e){msg(/cancel/i.test(e&&e.message||'')?'Delen geannuleerd.':'Delen lukte niet: '+(e&&e.message||'fout'))}return}
    const file=new File([F.blob],F.name,{type:FMT[F.fmt].mime});
    if(!dl&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:subj,text:body});msg('Kies je mail-app en zet '+(settings.email||'het adres van M&M')+' bij "Aan" (het adres staat op je klembord).');return}catch(e){if(e.name==='AbortError'){msg('Delen geannuleerd.');return}}}
    const r=await saveBlob(F);
@@ -550,7 +558,11 @@ function fileSheet(F){
    if(!dl){const a=document.createElement('a');a.href=mailto;a.click()}};
  });
 }
+function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
+async function nativeShare(F,title,text){const data=await blobB64(F.blob);const w=await nat('Filesystem','writeFile',{path:F.name,data,directory:'CACHE'});await nat('Share','share',{title,text,files:[w.uri],dialogTitle:title})}
 async function saveBlob(F){
+ if(NATIVE){try{const data=await blobB64(F.blob);await nat('Filesystem','writeFile',{path:'M&M Productie/'+F.name,data,directory:'DOCUMENTS',recursive:true});return 'Opgeslagen in Documenten › M&M Productie.'}
+  catch(e){try{await nativeShare(F,F.name,'');return 'Kies waar je het bestand wilt bewaren (bijv. Bestanden of Drive).'}catch(e2){return 'Opslaan lukte niet ('+(e2&&e2.message||'fout')+').'}}}
  if(dl){try{await dl.save({filename:F.name,data:F.blob});return 'Bestand opgeslagen.'}catch(e){return e&&e.code==='declined'?'Opslaan geannuleerd.':'Opslaan lukte hier niet ('+(e&&e.code||'fout')+').'}}
  try{const u=URL.createObjectURL(F.blob);const a=document.createElement('a');a.href=u;a.download=F.name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);setTimeout(()=>URL.revokeObjectURL(u),30000);return 'Bestand staat in je Downloads.'}catch(e){return 'Opslaan lukte niet.'}
 }
@@ -587,7 +599,7 @@ async function loadDemo(){
  render();
  if(!settings.naam&&!Object.keys(mem.days).length)setTimeout(()=>openSettings(null,'Welkom! Vul je naam in; die komt bovenaan je productiestaat.'),400);
  if(window.claude&&window.claude.use){try{claude.use('downloads').then(n=>{dl=n||null}).catch(()=>{})}catch(e){}}
- else{try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);const ai=document.createElement('link');ai.rel='apple-touch-icon';ai.href='icon-192.png';document.head.appendChild(ai);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+ else if(!NATIVE){try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);const ai=document.createElement('link');ai.rel='apple-touch-icon';ai.href='icon-192.png';document.head.appendChild(ai);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
  setInterval(()=>{if(S.tab==='today'&&$('#sbegin')&&document.activeElement!==$('#sbegin')&&!$('#sbegin').dataset.t)$('#sbegin').value=nowHM()},30000);
  document.addEventListener('input',e=>{if(e.target.id==='sbegin')e.target.dataset.t=1});
 })();

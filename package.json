@@ -1,0 +1,19 @@
+{
+  "name": "mm-storingsdienst",
+  "version": "1.0.0",
+  "private": true,
+  "description": "M&M Glasvezeltechniek storingsdienst productie-app",
+  "scripts": {
+    "build:www": "rm -rf www && mkdir -p www && cp -r index.html manifest.webmanifest sw.js icon-192.png icon-512.png libs www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0"
+  }
+}
