@@ -14,3 +14,5 @@ De APK wordt ondertekend met een sleutel die als GitHub-secret is opgeslagen (`A
 ## Web-app (iPhone en Android)
 De map wordt ook via GitHub Pages geserveerd: https://iccgrond-eng.github.io/mm-storingsdienst/
 Openen in Safari (iPhone) of Chrome (Android) en "Zet op beginscherm" kiezen.
+
+_Laatste build gestart op 15-12-2026._
