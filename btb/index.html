@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#2e3134">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BTB Storing">
@@ -128,6 +128,17 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .empty{text-align:center;padding:10px 0;color:var(--mute)}
 .stack>*+*{margin-top:10px}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
+.cp{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+.cp button{background:none;border:1px solid var(--line);border-radius:10px;min-height:36px;padding:4px 12px;font-size:14px;font-weight:700;color:var(--acc2);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.pv{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff;color:#111}
+.pv table{border-collapse:collapse;font-size:12px;min-width:980px;width:100%}
+.pv th,.pv td{border:1px solid #c9d0d4;padding:4px 6px;vertical-align:top;text-align:left}
+.pv th{background:var(--head);color:#fff;font-weight:700;white-space:nowrap}
+.pv .ph3{display:flex;gap:4px}.pv .ph3 img{width:54px;height:54px;object-fit:cover;border-radius:4px}
+.pv td:first-child{white-space:nowrap}
+.pv .ja{color:#137a4b;font-weight:700}.pv .nee{color:#b3261e;font-weight:700}
+.pv .hrs{min-width:0;width:auto;margin:10px}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -538,13 +549,14 @@ function fileSheet(F){
  const mailto=`mailto:${encodeURIComponent(settings.email||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
  openSheet(`<h2>Bestand klaar</h2>
  <div class="filebox"><div class="ext" style="background:${FMT[F.fmt].color}">${F.fmt.toUpperCase()}</div><div><b>${esc(F.name)}</b><div class="mute">${FMT[F.fmt].label} · ${kb} kB · ${fmtH(F.W.total)} uur</div></div></div>
- <div class="stack"><button class="btn" id="fSave"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>Opslaan op telefoon</button>
- <button class="btn dark" id="fMail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mailen naar BTB-TECH</button></div>
+ <div class="stack"><button class="btn sec" id="fView"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Voorbeeld bekijken</button><button class="btn" id="fSave"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>Opslaan op telefoon</button>
+ <button class="btn dark" id="fMail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Versturen</button></div>
  <div class="card" style="margin-top:14px"><div class="mute" style="font-size:14px">E-mailadres BTB-TECH</div>
   ${settings.email?`<div class="sum"><b style="overflow-wrap:anywhere">${esc(settings.email)}</b><button class="link" id="fCopy">Kopiëren</button></div><a class="note" href="${esc(mailto)}" style="display:block">Of open een nieuwe mail met onderwerp en tekst</a>`:`<p style="margin:6px 0 0">Nog niet ingesteld. <button class="link" id="fSet">Instellen</button></p>`}
  </div><p class="note" id="fMsg"></p><button class="btn sec" id="fClose" style="margin-top:6px">Sluiten</button>`,b=>{
   const msg=t=>{b.querySelector('#fMsg').textContent=t};
   b.querySelector('#fClose').onclick=closeSheet;
+  b.querySelector('#fView').onclick=()=>previewSheet(F);
   const cp=b.querySelector('#fCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(settings.email);msg('E-mailadres gekopieerd.')}catch(e){msg('Kopiëren lukte niet; het adres staat hierboven.')}};
   const st=b.querySelector('#fSet');if(st)st.onclick=()=>openSettings(()=>fileSheet(F));
   b.querySelector('#fSave').onclick=async()=>{const r=await saveBlob(F);msg(r)};
@@ -560,12 +572,37 @@ function fileSheet(F){
 }
 function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
 async function nativeShare(F,title,text){const data=await blobB64(F.blob);const w=await nat('Filesystem','writeFile',{path:F.name,data,directory:'CACHE'});await nat('Share','share',{title,text,files:[w.uri],dialogTitle:title})}
+function previewSheet(F){
+ const W=F.W,L=['Ma','Di','Wo','Do','Vr','Za'];
+ const hrs=`<table class="hrs"><tr><th>Uren</th>${L.map((l,i)=>`<th>${l} ${parseYmd(W.days[i].date).getDate()}</th>`).join('')}<th>Totaal</th></tr>
+  <tr><td><b>Normale uren</b></td>${W.days.slice(0,6).map(d=>`<td>${fmtH(d.hours)}</td>`).join('')}<td><b>${fmtH(W.total)}</b></td></tr>
+  <tr><td>Begin dienst</td>${W.days.slice(0,6).map(d=>`<td>${esc(d.begin)}</td>`).join('')}<td></td></tr>
+  <tr><td>Einde dienst</td>${W.days.slice(0,6).map(d=>`<td>${esc(d.einde)}</td>`).join('')}<td></td></tr></table>`;
+ const rows=rowsOf(W).map(x=>{const s=x.s;return `<tr><td><b>${esc(nlDate(x.d.date))}</b></td><td>${s?esc(s.ticket||x.nr):''}</td><td>${s?esc(s.adres):'Geen storingen'}</td><td>${s?esc(s.pop):''}</td><td>${s?esc(s.evp):''}</td><td>${s?esc(s.type):''}</td><td>${s?esc(s.begin):''}</td><td>${s?esc(s.eind):''}</td><td>${esc(uitIn(x))}</td><td class="${s&&s.opgelost||''}">${esc(opg(s))}</td><td style="min-width:220px">${s?esc(s.omschrijving):''}</td><td><div class="ph3">${s&&s.fotos?s.fotos.map(f=>`<img src="${f}" alt="">`).join(''):''}</div></td></tr>`}).join('');
+ openSheet(`<h2>Voorbeeld: productie week ${W.week}</h2><p class="mute">${esc(W.naam)} · ${fmtH(W.total)} uur · ${esc(F.name)}. Veeg opzij om alle kolommen te zien.</p>
+ <div class="pv">${hrs}<table><tr><th>Datum</th><th>Ticket</th><th>Adres</th><th>POP</th><th>EVP</th><th>Type storing</th><th>Begin</th><th>Eind</th><th>Uit/in huis</th><th>Opgelost</th><th>Opmerking</th><th>Foto's</th></tr>${rows}</table></div>
+ <div class="stack" style="margin-top:14px"><button class="btn" id="pBack">Terug naar opslaan en versturen</button></div>`,b=>{b.querySelector('#pBack').onclick=()=>fileSheet(F)});
+}
 async function saveBlob(F){
  if(NATIVE){try{const data=await blobB64(F.blob);await nat('Filesystem','writeFile',{path:'BTB-TECH Productie/'+F.name,data,directory:'DOCUMENTS',recursive:true});return 'Opgeslagen in Documenten › BTB-TECH Productie.'}
   catch(e){try{await nativeShare(F,F.name,'');return 'Kies waar je het bestand wilt bewaren (bijv. Bestanden of Drive).'}catch(e2){return 'Opslaan lukte niet ('+(e2&&e2.message||'fout')+').'}}}
  if(dl){try{await dl.save({filename:F.name,data:F.blob});return 'Bestand opgeslagen.'}catch(e){return e&&e.code==='declined'?'Opslaan geannuleerd.':'Opslaan lukte hier niet ('+(e&&e.code||'fout')+').'}}
  try{const u=URL.createObjectURL(F.blob);const a=document.createElement('a');a.href=u;a.download=F.name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);setTimeout(()=>URL.revokeObjectURL(u),30000);return 'Bestand staat in je Downloads.'}catch(e){return 'Opslaan lukte niet.'}
 }
+
+/* ---------- kopiëren en plakken ---------- */
+async function clipWrite(t){if(NATIVE){try{await nat('Clipboard','write',{string:t});return true}catch(e){}}try{await navigator.clipboard.writeText(t);return true}catch(e){}
+ try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e){return false}}
+async function clipRead(){if(NATIVE){try{const r=await nat('Clipboard','read',{});if(r&&typeof r.value==='string')return r.value}catch(e){}}try{return await navigator.clipboard.readText()}catch(e){return null}}
+function addClip(root){root.querySelectorAll('input[type=text],input[type=email],textarea').forEach(el=>{if(el.dataset.cp||!el.id||el.dataset.shift)return;el.dataset.cp=1;
+ const bar=document.createElement('div');bar.className='cp';
+ bar.innerHTML='<button type="button" data-a="c"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Kopiëren</button><button type="button" data-a="p"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg>Plakken</button>';
+ el.after(bar);
+ bar.querySelector('[data-a=c]').onclick=async()=>{if(!el.value){toast('Dit vak is nog leeg');return}toast(await clipWrite(el.value)?'Gekopieerd':'Kopiëren lukte niet: houd het vak ingedrukt en kies Kopiëren')};
+ bar.querySelector('[data-a=p]').onclick=async()=>{const t=await clipRead();if(t==null){toast('Plakken lukte niet: houd het vak ingedrukt en kies Plakken');el.focus();return}
+  const a=el.selectionStart??el.value.length,z=el.selectionEnd??el.value.length;el.value=el.value.slice(0,a)+t+el.value.slice(z);el.dispatchEvent(new Event('input',{bubbles:true}));el.focus();try{el.setSelectionRange(a+t.length,a+t.length)}catch(e){}toast('Geplakt')};
+})}
+new MutationObserver(()=>{addClip(document)}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- settings ---------- */
 function openSettings(after,lead){
