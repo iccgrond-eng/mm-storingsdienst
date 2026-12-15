@@ -380,8 +380,8 @@ function renderWeek(){
  const cnt=W.days.reduce((a,d)=>a+d.storingen.length,0);
  app.innerHTML=`<div class="weekhead"><button class="navb" id="prevW" aria-label="Vorige week">‹</button><div style="text-align:center"><h1>Week ${W.week}</h1><span class="mute">${shortDate(ymd(S.week))} – ${shortDate(ymd(sun))} ${sun.getFullYear()}${isNow?' · deze week':''}</span></div><button class="navb" id="nextW" aria-label="Volgende week">›</button></div>
  <div class="card"><h2>Aanwezigheid in uren</h2><div class="hours">${L.map((l,i)=>`<div><span>${l}</span><b>${fmtH(W.days[i].hours)}</b></div>`).join('')}<div class="tot"><span>Totaal</span><b>${fmtH(W.total)}</b></div></div>${W.days[6].hours?`<p class="note">Inclusief zondag: ${fmtH(W.days[6].hours)} uur.</p>`:''}</div>
- <div class="card"><h2>Productiestaat exporteren</h2><p class="mute">${cnt} storing${cnt===1?'':'en'} in week ${W.week}. Kies een bestandstype; daarna kun je het opslaan of mailen.</p>
-  <div class="seg seg3">${[['xlsx','Excel','met foto\'s'],['pdf','PDF','om te printen'],['docx','Word','bewerkbaar']].map(f=>`<button type="button" data-exp="${f[0]}">${f[1]}<small>${f[2]}</small></button>`).join('')}</div></div>
+ <div class="card"><h2>Productiestaat exporteren</h2><p class="mute">${cnt} storing${cnt===1?'':'en'} in week ${W.week}. Kies een bestandstype. Daarna kies je: <b>Voorbeeld bekijken</b>, <b>Opslaan op telefoon</b> of <b>Versturen</b>.</p>
+  <div class="seg seg3">${[['xlsx','Excel','met foto\'s'],['pdf','PDF','om te printen'],['docx','Word','bewerkbaar']].map(f=>`<button type="button" data-exp="${f[0]}">${f[1]}<small>${f[2]}</small></button>`).join('')}</div><p class="note" style="text-align:right;opacity:.6">versie ${APP_VERSION}</p></div>
  ${W.days.map((d,i)=>dayCard(d,i)).join('')}`;
  $('#prevW').onclick=()=>{S.week=addDays(S.week,-7);renderWeek()};
  $('#nextW').onclick=()=>{S.week=addDays(S.week,7);renderWeek()};
@@ -533,6 +533,7 @@ async function buildDocx(W){
 /* ---------- export + delivery ---------- */
 let dl=null;
 const FMT={xlsx:{label:'Excel',color:'#1d6f42',mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},pdf:{label:'PDF',color:'#b3261e',mime:'application/pdf'},docx:{label:'Word',color:'#2b579a',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}};
+const APP_VERSION='2.0 (15 dec)';
 async function doExport(fmt,btn){
  const W=weekData(S.week);
  if(!W.days.some(d=>d.begin||d.storingen.length)){toast('Er staat nog niets in week '+W.week);return}
@@ -609,10 +610,10 @@ function openSettings(after,lead){
  openSheet(`<h2>Instellingen</h2>${typeof lead==='string'?`<p class="mute">${esc(lead)}</p>`:''}
  <label for="sN">Je naam</label><input type="text" id="sN" value="${esc(settings.naam)}" autocomplete="name" placeholder="Voor- en achternaam">
  <label for="sE">E-mailadres M&amp;M Glasvezeltechniek</label><input type="email" id="sE" value="${esc(settings.email)}" inputmode="email" placeholder="productie@mmglasvezeltechniek.nl">
- <div class="stack" style="margin-top:18px"><button class="btn" id="sOk">Opslaan</button><button class="btn sec" id="sNo">Annuleren</button></div>
+ <div class="stack" style="margin-top:18px"><button class="btn" id="sOk">${typeof after==='function'?'Verder naar export':'Opslaan'}</button><button class="btn sec" id="sNo">Annuleren</button></div>
  <details><summary>Testen en opschonen</summary><p class="mute">Laad een voorbeeldweek om de export te proberen, of wis alles op deze telefoon.</p>
- <div class="stack"><button class="btn sec" id="sDemo">Voorbeeldweek laden</button><button class="btn sec" id="sWipe" style="color:var(--bad)">Alle gegevens wissen</button></div></details>`,b=>{
-  b.querySelector('#sOk').onclick=()=>{settings.naam=b.querySelector('#sN').value.trim();settings.email=b.querySelector('#sE').value.trim()||DEFAULT_EMAIL;saveSettings();closeSheet();toast('Instellingen opgeslagen');render();typeof after==='function'&&after()};
+ <div class="stack"><button class="btn sec" id="sDemo">Voorbeeldweek laden</button><button class="btn sec" id="sWipe" style="color:var(--bad)">Alle gegevens wissen</button></div></details><p class="mute" style="text-align:center;margin-top:14px">App-versie ${APP_VERSION}</p>`,b=>{
+  b.querySelector('#sOk').onclick=()=>{settings.naam=b.querySelector('#sN').value.trim();settings.email=b.querySelector('#sE').value.trim()||DEFAULT_EMAIL;if(typeof after==='function'&&!settings.naam){toast('Vul eerst je naam in');return}saveSettings();closeSheet();render();if(typeof after==='function')after();else toast('Instellingen opgeslagen')};
   b.querySelector('#sNo').onclick=closeSheet;
   b.querySelector('#sDemo').onclick=async()=>{await loadDemo();closeSheet();S.week=addDays(mondayOf(new Date()),-7);setTab('week');toast('Voorbeeldweek geladen (vorige week)')};
   b.querySelector('#sWipe').onclick=()=>confirmSheet('Alles wissen?','Alle diensten, storingen en foto\'s op deze telefoon worden verwijderd.','Alles wissen',async()=>{for(const k of Object.keys(mem.days))await dbDel('days',k);for(const k of Object.keys(mem.st))await dbDel('storingen',k);toast('Alle gegevens gewist');render()});
@@ -636,7 +637,7 @@ async function loadDemo(){
  render();
  if(!settings.naam&&!Object.keys(mem.days).length)setTimeout(()=>openSettings(null,'Welkom! Vul je naam in; die komt bovenaan je productiestaat.'),400);
  if(window.claude&&window.claude.use){try{claude.use('downloads').then(n=>{dl=n||null}).catch(()=>{})}catch(e){}}
- else if(!NATIVE){try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);const ai=document.createElement('link');ai.rel='apple-touch-icon';ai.href='icon-192.png';document.head.appendChild(ai);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+ else if(!NATIVE){try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);const ai=document.createElement('link');ai.rel='apple-touch-icon';ai.href='icon-192.png';document.head.appendChild(ai);if('serviceWorker' in navigator&&location.protocol==='https:'){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()});navigator.serviceWorker.register('sw.js').then(g=>g.update()).catch(()=>{})}}catch(e){}}
  setInterval(()=>{if(S.tab==='today'&&$('#sbegin')&&document.activeElement!==$('#sbegin')&&!$('#sbegin').dataset.t)$('#sbegin').value=nowHM()},30000);
  document.addEventListener('input',e=>{if(e.target.id==='sbegin')e.target.dataset.t=1});
 })();
