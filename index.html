@@ -306,6 +306,7 @@ const fiberSVG=`<svg class="fib" viewBox="0 0 400 300" preserveAspectRatio="xMid
 <path d="M-20 250C90 200 150 120 420 90" stroke="#12324a" stroke-width="10"/><path d="M-20 270C110 230 190 160 420 140" stroke="#12324a" stroke-width="10"/><path d="M-20 290C130 260 230 200 420 190" stroke="#12324a" stroke-width="10"/>
 <path d="M-20 250C90 200 150 120 420 90" stroke="#b3e3f7" stroke-width="2.5" opacity=".75"/><path d="M-20 270C110 230 190 160 420 140" stroke="#35b5e9" stroke-width="2.5"/><path d="M-20 290C130 260 230 200 420 190" stroke="#1d8fc4" stroke-width="2.5"/>
 <path class="pulse" d="M-20 250C90 200 150 120 420 90" stroke="#fff" stroke-width="4"/><path class="pulse" style="animation-delay:-1.1s" d="M-20 270C110 230 190 160 420 140" stroke="#d6f2fd" stroke-width="4"/><path class="pulse" style="animation-delay:-2.2s" d="M-20 290C130 260 230 200 420 190" stroke="#fff" stroke-width="4"/></svg>`;
+const popBtn=`<button class="popbtn" id="zoekPop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Zoek POP</button>`;
 const bamLogo=(h=34)=>`<svg class="bam" style="height:${h}px" viewBox="18 58 380 132" role="img" aria-label="BAM"><rect x="18" y="58" width="380" height="132" fill="#2dab45"/><use href="#pbam" fill="#fff"/></svg>`;
 const heroLogo=`<svg class="lgh" viewBox="10 12 361 80" role="img" aria-label="M&amp;M Glasvezeltechniek"><use href="#pm" fill="#fff"/><use href="#pt" fill="#35b5e9"/></svg>`;
 
@@ -319,11 +320,12 @@ function renderToday(){
 }
 function viewStart(){
  const d=new Date(),w=isoWeek(d);
- app.innerHTML=`<section class="hero">${fiberSVG}<div>${heroLogo}<div class="bamrow">${bamLogo(30)}<span>Storingsdienst voor BAM</span></div></div><div><p>${greet()}${settings.naam?', '+esc(settings.naam.split(' ')[0]):''}</p><h1>${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}</h1><p>Week ${w.week} · ${d.getFullYear()}</p></div></section>
+ app.innerHTML=`<section class="hero">${fiberSVG}<div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0">${heroLogo}<div class="bamrow">${bamLogo(30)}<span>Storingsdienst voor BAM</span></div></div>${popBtn}</div><div><p>${greet()}${settings.naam?', '+esc(settings.naam.split(' ')[0]):''}</p><h1>${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}</h1><p>Week ${w.week} · ${d.getFullYear()}</p></div></section>
  <button class="btn go" id="begin"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Begin werk</button>
  <div class="row" style="margin-top:14px;align-items:center"><label for="bt" style="margin:0;flex:0 0 auto">Begin dienst om</label><input type="time" id="bt" value="${nowHM()}" style="flex:1 1 120px"></div>
  <p class="note">Dit is de tijd dat je van huis vertrekt (kolom "uit/in huis" in je productiestaat).</p>
  ${weekMini()}`;
+ $('#zoekPop').onclick=()=>popSheet(null);
  $('#begin').onclick=async()=>{const t=$('#bt').value||nowHM();await dbPut('days',{...(mem.days[today()]||{}),date:today(),begin:t,einde:null});toast('Dienst gestart om '+t);render()};
 }
 function weekMini(){const m=mondayOf(new Date());let tot=0,n=0;for(let i=0;i<7;i++){const ds=ymd(addDays(m,i));tot+=dayHours(mem.days[ds])||0;n+=storingenOn(ds).length}
@@ -360,7 +362,7 @@ const readExtra=r=>({ticket:r.querySelector('#xticket').value.trim(),type:r.quer
 let eindTouched=false,eindTimer=null;
 function viewAfmelden(s){
  eindTouched=false;
- app.innerHTML=`<div class="card active-top"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="live"><i></i>Storing bezig sinds ${esc(s.begin)}</span><button class="popbtn" id="zoekPop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Zoek POP</button></div><h1 style="font-size:26px;margin-top:8px">${esc(s.adres)}</h1>
+ app.innerHTML=`<div class="card active-top"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="live"><i></i>Storing bezig sinds ${esc(s.begin)}</span>${popBtn}</div><h1 style="font-size:26px;margin-top:8px">${esc(s.adres)}</h1>
   <p class="mute" style="margin:0" id="aSub">${[s.ticket&&'Ticket '+s.ticket,s.type,s.pop&&'POP '+s.pop,s.evp&&'EVP '+s.evp].filter(Boolean).map(esc).join(' · ')||nlDate(s.date)}</p>
   <button class="link" id="wijzig" style="color:#8fd6f5;padding-left:0">Adres of begintijd wijzigen</button></div>
  <div class="card">
@@ -594,7 +596,7 @@ async function buildDocx(W){
 /* ---------- export + delivery ---------- */
 let dl=null;
 const FMT={xlsx:{label:'Excel',color:'#1d6f42',mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},pdf:{label:'PDF',color:'#b3261e',mime:'application/pdf'},docx:{label:'Word',color:'#2b579a',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}};
-const APP_VERSION='2.2 (17 dec)';
+const APP_VERSION='2.3 (17 dec)';
 async function doExport(fmt,btn){
  const W=weekData(S.week);
  if(!W.days.some(d=>d.begin||d.storingen.length)){toast('Er staat nog niets in week '+W.week);return}
